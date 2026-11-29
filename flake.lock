@@ -3,17 +3,17 @@
     "caelo-src": {
       "flake": false,
       "locked": {
-        "lastModified": 1795842728,
-        "narHash": "sha256-Z8gaoDwCEHTVneC/iD6z18gEgc+RE4DJa03B9urAgiQ=",
+        "lastModified": 1795916663,
+        "narHash": "sha256-WgrmbyGgsT/QglyQxQnBSvcMSX4/WsbTyBvyAPfqAlQ=",
         "owner": "arthi-arumugam-git",
         "repo": "caelo",
-        "rev": "472bba93ef65241ed196322bd02082602528573e",
+        "rev": "435b48bd5b4835221db3605a3146454b15b5a68d",
         "type": "github"
       },
       "original": {
         "owner": "arthi-arumugam-git",
         "repo": "caelo",
-        "rev": "472bba93ef65241ed196322bd02082602528573e",
+        "rev": "435b48bd5b4835221db3605a3146454b15b5a68d",
         "type": "github"
       }
     },
