@@ -799,6 +799,15 @@ test("MCP tool refuses a drive root or a home folder, and never echoes control c
   assert.ok(!/[\u0000-\u001f]/.test(bad.content[0].text));
 });
 
+test("MCP can scan an ordinary project when the configured home does not exist", () => {
+  const project = fixture({ "notes.txt": "Ordinary project notes." });
+  const home = path.join(project, "unused-home");
+  const check = spawnSync(process.execPath, ["--input-type=module", "-e",
+    "import { roast } from './lib/mcp.js'; process.exitCode = roast(process.argv[1]).isError ? 1 : 0;",
+    project], { cwd: ROOT, env: { ...process.env, HOME: home, USERPROFILE: home } });
+  assert.equal(check.status, 0);
+});
+
 test("Caelo scanning its own repository finds nothing", () => {
   const r = scanDir(ROOT);
   assert.deepEqual(r.findings.map((f) => `${f.ruleId} ${f.file}:${f.line}`), []);

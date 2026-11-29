@@ -101,3 +101,13 @@ test("known packaged archives are intentional exclusions while oversized text is
     assert.equal(scanDir(root).status, "partial");
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
+
+test("exactly meeting the entry budget still completes the scan", () => {
+  const root = mkdtempSync(path.join(os.tmpdir(), "caelo-entry-budget-"));
+  try {
+    writeFileSync(path.join(root, "first.txt"), "A normal file.");
+    assert.equal(scanDir(root, { limits: { entries: 1 } }).status, "completed");
+    writeFileSync(path.join(root, "second.txt"), "Another normal file.");
+    assert.equal(scanDir(root, { limits: { entries: 1 } }).coverage.gaps.entry_limit, 1);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});

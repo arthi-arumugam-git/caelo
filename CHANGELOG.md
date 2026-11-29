@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.5
+
+- A completed scan now keeps its score when the last directory entry exactly meets the entry limit. Scans with additional entries still report partial coverage.
+- The MCP server resolves the project directory before enforcing its drive-root and home-directory restriction. Unavailable paths return a tool error.
+
 ## 0.1.4
 
 - Clarifies Caelo as a local developer security scanner for AI-built products.
