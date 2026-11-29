@@ -647,16 +647,16 @@ test("manifests agree on the version", () => {
   assert.ok(server.description.length <= 100, "registry schema caps description at 100 characters");
 });
 
-test("shipped text follows the house rules: no long dashes, no banned words, only the $490 price in output", () => {
+test("shipped text follows the house rules: no long dashes, no banned words, only the documented prices in output", () => {
   const shipped = ["README.md", "bin/caelo.js", "lib/git.js", "lib/mcp.js", "lib/report.js", "lib/rules.js", "lib/scan.js", "lib/version.js"];
   for (const rel of shipped) {
     const text = readFileSync(path.join(ROOT, rel), "utf8");
     assert.doesNotMatch(text, /[‒-―]/, `${rel} contains an en or em dash`);
     assert.doesNotMatch(text, /pentest|guarantee|will secure/i, `${rel} contains a banned word`);
-    if (rel !== "README.md") assert.deepEqual(text.match(/\$\d[\d,]*\d/g) ?? [], rel === "lib/report.js" ? ["$490"] : [], `${rel} prices`);
+    if (rel !== "README.md") assert.deepEqual(text.match(/\$\d[\d,]*\d/g) ?? [], rel === "lib/report.js" ? ["$19", "$490"] : [], `${rel} prices`);
   }
   const readme = readFileSync(path.join(ROOT, "README.md"), "utf8");
-  const allowed = new Set(["$490", "$24,500", "$2,500", "$7,500", "$690"]);
+  const allowed = new Set(["$19", "$490", "$24,500", "$2,500", "$7,500", "$690"]);
   for (const price of readme.match(/\$\d[\d,]*\d/g) ?? []) assert.ok(allowed.has(price), `README price ${price} is not on the price list`);
 });
 

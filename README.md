@@ -237,12 +237,12 @@ Add to `.pre-commit-config.yaml`:
 ```yaml
 repos:
   - repo: https://github.com/arthi-arumugam-git/caelo
-    rev: v0.1.5
+    rev: v0.1.6
     hooks:
       - id: caelo
 ```
 
-The v0.1.5 hook runs `npx -y caelo@0.1.5 .`, so its executable version agrees with the reviewed hook revision.
+The v0.1.6 hook runs `npx -y caelo@0.1.6 .`, so its executable version agrees with the reviewed hook revision.
 
 ## Show it off
 
@@ -267,10 +267,26 @@ The badge says a scan was run. It is not a certificate.
 
 Found a false positive or a miss? Please open an issue with the smallest file that reproduces it.
 
+## Fix an untracked .env
+
+A complete scan may confirm that an untracked `.env` contains a secret-looking value. From the Git repository root, preview the exact line that would protect that file:
+
+```sh
+npx caelo --preview-fix .
+# Choose a specific finding when the repository has several .env files.
+npx caelo --preview-fix . --file packages/api/.env
+```
+
+The preview and apply commands require an installed Git executable. Use the host CLI for a writable project and persistent private plan storage.
+
+You can add the previewed rule yourself and rerun `npx caelo .` for free. When checkout is available, the optional US$19 Quick Fix applies and verifies one rule. An eligible preview creates a private plan on this computer. The checkout link contains a random-salted plan identifier in its URL fragment. Your repository path, filenames, scan results and file contents stay on your computer. Keep the plan and use the same project and computer when redeeming your grant.
+
+After payment, run `npx caelo --apply-fix .` and paste the grant when prompted. You can also pipe the grant to standard input. Caelo verifies the signature and the previewed inputs, appends the exact rule, checks it with Git and rescans. It preserves the contents of the `.env`. Rotate any credentials that may have been exposed before you added the rule. The free report continues to show the remaining findings and their recommended fixes.
+
 ## Who makes it, and the paid part
 
 Caelo is made by Irth Labs and stays free under the MIT license. Irth Labs also sells human help,
-which is how this tool is funded. On a completed scan with high or critical findings, the CLI and MCP
+alongside the optional local Quick Fix. On a completed scan with high or critical findings, the CLI and MCP
 report includes an optional intake link. Opening it sends no report, project path, or finding to Irth Labs.
 
 - **App Health Check ($490).** A security audit: a person checks findings, runs the checks that need your consent

@@ -13,6 +13,8 @@ const USAGE = `usage:
   caelo <path>           scan a folder and print the report
   caelo <path> --json    print the result as JSON (findings only, nothing else)
   caelo --mcp            run as an MCP server over stdio
+  caelo --preview-fix <path> [--file relative/.env]   preview one eligible .gitignore change
+  caelo --apply-fix <path>                            apply the previewed rule with a grant on stdin
   caelo --version        print the version
   caelo --help           print this help
 
@@ -22,6 +24,11 @@ const FLAGS = new Set(["--mcp", "--json", "--help", "-h", "--version", "-v"]);
 
 async function main() {
   const argv = process.argv.slice(2);
+  if (argv.includes("--preview-fix") || argv.includes("--apply-fix")) {
+    const { runQuickFix } = await import("../lib/quick-fix-cli.js");
+    await runQuickFix(argv);
+    return;
+  }
   const flags = argv.filter((a) => a.startsWith("-"));
   const paths = argv.filter((a) => !a.startsWith("-"));
 
@@ -57,7 +64,11 @@ async function main() {
     return;
   }
   const result = scanDir(root);
-  console.log(flags.includes("--json") ? JSON.stringify(toJson(result), null, 2) : formatReport(result, { footer: true }));
+  if (flags.includes("--json")) console.log(JSON.stringify(toJson(result), null, 2));
+  else {
+    const { eligibleFix } = await import("../lib/quick-fix.js");
+    console.log(formatReport(result, { footer: true, quickFix: eligibleFix(result)?.enrollment }));
+  }
   process.exitCode = result.findings.some((f) => f.severity === "critical") ? 1 : result.status === "partial" ? 2 : 0;
 }
 

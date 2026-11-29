@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.6
+
+- Completed high-risk findings in CLI and MCP reports now link to the optional Irth Labs App Health Check. Free reports include local recheck guidance.
+- A confirmed untracked secret-bearing .env can be previewed for an exact .gitignore edit. The optional US$19 Quick Fix authorizes that edit on the same computer and verifies it locally.
+
 ## 0.1.5
 
 - A completed scan now keeps its score when the last directory entry exactly meets the entry limit. Scans with additional entries still report partial coverage.

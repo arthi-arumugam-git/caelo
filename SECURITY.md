@@ -15,7 +15,7 @@ Supported version: the latest release on npm.
 
 | Promise | How it is kept |
 |---|---|
-| Reads files only; never runs your code | No `child_process`, `eval` or dynamic `import` of scanned content anywhere in `bin/` or `lib/` |
+| Free scans read project files locally | Project content is treated as data. When an eligible finding is present, Caelo invokes installed Git with fixed read-only commands to verify repository, tracking and ignore state. It never executes project code. |
 | Sends nothing anywhere | No network module is imported. The only dependency is the MCP SDK, used over stdio |
 | Never prints a secret | Every matched value is masked at the point of detection (`redact` in `lib/rules.js`), so the text report, `--json` and the MCP tool result only ever receive the masked form; tests assert the raw value is absent |
 | Never runs git | The git index is parsed as a file (`lib/git.js`) |
@@ -28,3 +28,6 @@ folder, execute something, hang (for example a regular expression that backtrack
 unmasked secret, or pass repository-controlled text to an AI agent in a way that could steer it.
 
 False positives and false negatives are bugs, not vulnerabilities: please open a normal issue.
+
+
+The CLI?s optional Quick Fix requires an explicit preview and an Ed25519-signed, plan-specific grant. Plans stay in user-private local state. The grant, read from standard input, authorizes one exact root `.gitignore` append in the previewed repository. The client compares file identities and hashes, checks the resulting rule with Git, and reruns its scan. The MCP server exposes only its read-only scanner. Payment and account management happen on the website through the user's browser.

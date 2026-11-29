@@ -18,6 +18,9 @@ FROM node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea
 # The CLI lives here, kept separate from the code it scans (mounted at /scan).
 WORKDIR /app
 
+# The optional Quick Fix uses installed Git to verify tracking and the exact ignore entry.
+RUN apk add --no-cache git
+
 # Install production dependencies first so this layer caches across source edits.
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
