@@ -1,0 +1,25 @@
+name: Verify public Caelo 0.1.6 nix installer
+on:
+  push:
+    branches: [verification/caelo-0.1.6]
+    paths: [.github/workflows/public-nix-016.yml]
+permissions: {}
+jobs:
+  nix:
+    name: Public Nix release on Linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Install the public release flake, check the version and scan
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm --entrypoint sh nixos/nix@sha256:746280551ddc1c72177d1a597c05eacac86dfaa18d5d649bf86411278bcd5470 -ec '
+            nix --extra-experimental-features "nix-command flakes" build --out-link /tmp/caelo "github:arthi-arumugam-git/caelo/v0.1.6#default"
+            test "$(/tmp/caelo/bin/caelo --version)" = 0.1.6
+            mkdir /tmp/check
+            echo "ordinary sample" > /tmp/check/readme.txt
+            /tmp/caelo/bin/caelo /tmp/check --json > /tmp/result.json
+            grep -Fq "\"status\": \"completed\"" /tmp/result.json
+            grep -Fq "\"findings\": []" /tmp/result.json
+          '
