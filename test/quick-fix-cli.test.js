@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { execFileSync, spawnSync } from "node:child_process";
 
 test("actual CLI previews locally, accepts only a signed stdin grant and checks the applied change", (t) => {
-  const build = fs.mkdtempSync(path.join(os.tmpdir(), "caelo-cli-plan-"));
+  const build = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "caelo-cli-plan-")));
   t.after(() => fs.rmSync(build, { recursive: true, force: true }));
   const src = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
   const app = path.join(build, "app"), repo = path.join(build, "repo");

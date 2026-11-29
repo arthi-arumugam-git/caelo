@@ -17,7 +17,7 @@ function grant(claimDigest, fields = {}, privateKey = pair.privateKey) {
   return body + "." + sign(null, Buffer.from(body), privateKey).toString("base64url");
 }
 function project(t, rel = ".env") {
-  const parent = fs.mkdtempSync(path.join(os.tmpdir(), "caelo-plan-"));
+  const parent = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "caelo-plan-")));
   t.after(() => fs.rmSync(parent, { force: true, recursive: true }));
   const root = path.join(parent, "work");
   fs.mkdirSync(root);
@@ -136,7 +136,7 @@ test("bounded and linked ignore files are never edited; parallel owners prevent 
   try {
     fs.symlinkSync(external, p.ignore, "file");
     assert.throws(() => applyFix(p.root, grant(plan.claim), opts));
-    assert.equal(fs.readFileSync(external, "utf8"), "outside\\n");
+    assert.equal(fs.readFileSync(external, "utf8"), "outside\n");
     fs.unlinkSync(p.ignore);
   } catch (error) {
     if (error.code !== "EPERM") throw error;
