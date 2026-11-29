@@ -66,7 +66,8 @@ HIGH (4)
     fix: Add `alter table <name> enable row level security;` plus policies that scope rows to their owner, then confirm the live state in the Supabase dashboard.
 
 Caelo matches known leak patterns in files. It does not run your app, so a clean scan is not proof the app is secure.
-Want a human to check these findings? App Health Check, $490: https://caelo.sh
+After applying a fix, rerun npx caelo . from the project folder to check the result.
+Irth Labs can verify these findings and give you a fixed quote for repairs. Request the $490 App Health Check at https://www.irthlabs.com/start?service=app-health-check
 ```
 <!-- sample-output:end -->
 
@@ -269,7 +270,8 @@ Found a false positive or a miss? Please open an issue with the smallest file th
 ## Who makes it, and the paid part
 
 Caelo is made by Irth Labs and stays free under the MIT license. Irth Labs also sells human help,
-which is how this tool is funded:
+which is how this tool is funded. On a completed scan with high or critical findings, the CLI and MCP
+report includes an optional intake link. Opening it sends no report, project path, or finding to Irth Labs.
 
 - **App Health Check ($490).** A security audit: a person checks findings, runs the checks that need your consent
   (such as testing whether your live Supabase tables really enforce row-level security), and gives you a

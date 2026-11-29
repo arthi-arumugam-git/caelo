@@ -497,21 +497,39 @@ test("an empty folder gets no grade instead of a perfect one", () => {
   assert.equal(toJson(r).score, null);
 });
 
-test("the paid-review line: once, last, CLI text only, never in MCP text or JSON", () => {
+test("human reports offer local rechecks and relevant repair help after a complete scan", () => {
   const leaky = scanDir(fixture({ "src/pay.js": `const k = "${FAKE_STRIPE}";\n` }));
   const clean = scanDir(fixture({ "src/ok.js": "export const fine = 1;\n" }));
-  const paid = /\$|Health Check|caelo\.sh/;
-
-  for (const r of [leaky, clean]) {
-    assert.doesNotMatch(formatReport(r), paid, "the default (MCP) report carries no sales line");
-    assert.doesNotMatch(JSON.stringify(toJson(r)), paid, "JSON carries no sales line");
+  const url = "https://www.irthlabs.com/start?service=app-health-check";
+  const paid = /App Health Check|irthlabs\.com\/start/;
+  const lower = { ...leaky, findings: [{ ...leaky.findings[0], severity: "low" }] };
+  const partial = { ...leaky, status: "partial", truncated: true, coverage: { gaps: { file_limit: 1 } } };
+  for (const client of ["cli", "mcp"]) {
+    const report = (scan) => formatReport(scan, { footer: true, client });
+    for (const severity of ["high", "critical"]) {
+      const text = report({ ...leaky, findings: [{ ...leaky.findings[0], severity }] });
+      assert.equal(text.split(url).length - 1, 1);
+      assert.ok(text.endsWith(url), "the URL carries no project data");
+      assert.match(text, /fixed quote for repairs/);
+      assert.match(text, /\$490 App Health Check/);
+      assert.match(text, client === "cli" ? /npx caelo \./ : /roast_project/);
+      assert.ok(text.indexOf("    fix:") < text.indexOf(url));
+    }
+    assert.doesNotMatch(report(clean), paid);
+    assert.equal(report(clean).includes("badge"), client === "cli");
+    for (const severity of ["medium", "low"]) {
+      const text = report({ ...lower, findings: [{ ...lower.findings[0], severity }] });
+      assert.doesNotMatch(text, /App Health Check|badge/);
+      assert.match(text, /scan again|rerun/i);
+    }
+    assert.doesNotMatch(report(partial), /App Health Check|badge/);
+    assert.match(report(partial), /coverage gaps/);
+    assert.doesNotMatch(report({ ...clean, examined: 0 }), /App Health Check|badge/);
   }
-  const lines = formatReport(leaky, { footer: true }).split("\n");
-  assert.equal(lines.filter((l) => paid.test(l)).length, 1, "exactly one line");
-  assert.match(lines.at(-1), /App Health Check, \$490: https:\/\/caelo\.sh$/);
-  assert.doesNotMatch(formatReport(clean, { footer: true }), /\$|Health Check/, "a clean scan is not sold to");
-  assert.match(formatReport(clean, { footer: true }).split("\n").at(-1), /^Solid grade\./, "the badge hint fires on the real top grade");
-  assert.equal(grade(100), "Solid");
+  for (const scan of [leaky, clean, lower, partial]) {
+    assert.doesNotMatch(formatReport(scan), paid);
+    assert.doesNotMatch(JSON.stringify(toJson(scan)), paid);
+  }
 });
 
 test("JSON output has a stable shape", () => {
@@ -568,7 +586,7 @@ test("CLI: --json prints parseable JSON with no color codes and no sales line", 
 
 // ---- MCP -----------------------------------------------------------------------------------------
 
-test("MCP server over stdio: reports the package version and returns a report with no sales line", async () => {
+test("MCP server over stdio returns the complete report and optional repair handoff", async () => {
   const dir = fixture({ "src/pay.js": `const k = "${FAKE_STRIPE}";\n` });
   const child = spawn(process.execPath, [BIN, "--mcp"], { stdio: ["pipe", "pipe", "ignore"] });
   const send = (msg) => child.stdin.write(JSON.stringify(msg) + "\n");
@@ -612,7 +630,10 @@ test("MCP server over stdio: reports the package version and returns a report wi
   const text = content[1].text;
   assert.match(text, /findings: 1 critical/);
   assert.match(text, /secrets\.stripe-secret/);
-  assert.doesNotMatch(text, /\$|Health Check|caelo\.sh|badge/, "MCP output is findings only");
+  assert.match(text, /Irth Labs can verify these findings/);
+  assert.ok(text.endsWith("https://www.irthlabs.com/start?service=app-health-check"));
+  assert.doesNotMatch(text, /badge/);
+  assert.doesNotMatch(JSON.stringify(replies.get(4).result), /irthlabs\.com|Health Check/);
   assert.ok(!text.includes("packedFAKEkey"));
   assert.equal(replies.get(4).result.isError, true);
 });
