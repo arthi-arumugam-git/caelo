@@ -3,7 +3,7 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    caelo-src = { url = "github:arthi-arumugam-git/caelo/435b48bd5b4835221db3605a3146454b15b5a68d"; flake = false; };
+    caelo-src = { url = "github:arthi-arumugam-git/caelo/0d489a792d9d16812621d976cd6bb90baac843fd"; flake = false; };
     flake-utils.url = "github:numtide/flake-utils";
   };
 
@@ -15,7 +15,7 @@
       {
         packages.default = pkgs.buildNpmPackage {
           pname = "caelo";
-          version = "0.1.5";
+          version = "0.1.6";
 
           # Immutable published release source. The lock records its content hash.
           src = pkgs.lib.cleanSourceWith {
@@ -28,7 +28,7 @@
           };
 
           # Hash of the npm dependency closure, derived from package-lock.json.
-          npmDepsHash = "sha256-lwrffNPdI33udyeohQ376he7h4WdA1bY62Ck41vgGuw=";
+          npmDepsHash = "sha256-sVsyTY+7KWsmpOEIxohFRZoqKwLKYKKcE5GBMsMnQJk=";
 
           # Caelo is plain ESM with no compile step; skip the default `npm run build`.
           dontNpmBuild = true;
