@@ -1,0 +1,48 @@
+name: Verify public Caelo 0.1.5
+on:
+  push:
+    branches: [verification/caelo-0.1.5]
+permissions: {}
+jobs:
+  container:
+    name: Published image on ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 8
+    env:
+      IMAGE: ghcr.io/arthi-arumugam-git/caelo@sha256:7fe3ab5ca0868a53bad5eefa3f10d09efa5037bab727693dab4cb4d5b382b12b
+    steps:
+      - name: Check released image version, permissions, scans, and MCP
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/clear" "$RUNNER_TEMP/flagged"
+          echo 'console.log("hello")' > "$RUNNER_TEMP/clear/main.js"
+          echo 'const value = import.meta.env.VITE_DATABASE_PASSWORD' > "$RUNNER_TEMP/flagged/main.js"
+          docker pull "$IMAGE"
+          test "$(docker image inspect --format '{{.Config.User}}' "$IMAGE")" = node
+          opts=(--rm --pull never --read-only --cap-drop ALL --security-opt no-new-privileges --network none --mount "type=bind,src=$RUNNER_TEMP/clear,dst=/scan,readonly" --mount "type=bind,src=$RUNNER_TEMP/flagged,dst=/fixture,readonly")
+          test "$(docker run "${opts[@]}" "$IMAGE" --version)" = 0.1.5
+          docker run "${opts[@]}" "$IMAGE" /scan --json | jq -e '.status == "completed" and (.findings | length == 0)'
+          docker run "${opts[@]}" "$IMAGE" /fixture --json | jq -e '.status == "completed" and any(.findings[]; .ruleId == "browser.public-secret-name")'
+          python3 - <<'PY'
+          import json, os, subprocess
+          cmd = ['docker','run','--rm','-i','--network','none','--read-only','--cap-drop','ALL','--security-opt','no-new-privileges','--mount',f'type=bind,src={os.environ["RUNNER_TEMP"]}/clear,dst=/scan,readonly',os.environ['IMAGE']]
+          p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+          def rpc(msg):
+              p.stdin.write(json.dumps({'jsonrpc':'2.0',**msg})+'\n')
+              p.stdin.flush()
+              if 'id' in msg: return json.loads(p.stdout.readline())['result']
+          init = rpc({'id':1,'method':'initialize','params':{'protocolVersion':'2024-11-05','capabilities':{},'clientInfo':{'name':'caelo-release-check','version':'1'}}})
+          assert init['serverInfo']['version'] == '0.1.5'
+          rpc({'method':'notifications/initialized'})
+          assert [t['name'] for t in rpc({'id':2,'method':'tools/list','params':{}})['tools']] == ['roast_project']
+          call = rpc({'id':3,'method':'tools/call','params':{'name':'roast_project','arguments':{'path':'/scan'}}})
+          assert not call.get('isError') and 'No findings' in str(call['content'])
+          p.stdin.close()
+          assert p.wait(timeout=15) == 0 and not p.stderr.read().strip()
+          print('Released image passed version, scan, MCP initialization, tool listing and tool call.')
+          PY
