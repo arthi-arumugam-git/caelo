@@ -1,0 +1,24 @@
+name: Check hosted Windows private local state
+on:
+  push:
+    branches: [verification/caelo-0.1.6]
+    paths: [.github/workflows/windows-016.yml]
+permissions: {contents: read}
+jobs:
+  acl:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+      - name: Check a disposable local test directory
+        shell: pwsh
+        run: |
+          $path='lib/quick-fix.js'
+          $s=Get-Content -Raw $path
+          $s=$s.Replace('timeout: 10_000, windowsHide: true, stdio: "ignore"', 'timeout: 20_000, windowsHide: true, stdio: "inherit"')
+          $s=$s.Replace('if ($acl.GetOwner', 'Write-Output $acl.Owner; Write-Output $me.Value; if ($acl.GetOwner')
+          $s=$s.Replace('foreach ($rule in $rules) {if', 'foreach ($rule in $rules) {Write-Output $rule.IdentityReference.Value; if')
+          Set-Content $path $s
+          node --test test/quick-fix.test.js
