@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
         with:
-          ref: 0d489a792d9d16812621d976cd6bb90baac843fd
+          ref: 6a843a90dddf17b09923de2d4e51d2b8f62e6347
           persist-credentials: false
       - name: Compute release source and dependency hashes
         run: |
