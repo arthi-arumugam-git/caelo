@@ -3,7 +3,7 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    caelo-src = { url = "github:arthi-arumugam-git/caelo/0d489a792d9d16812621d976cd6bb90baac843fd"; flake = false; };
+    caelo-src = { url = "github:arthi-arumugam-git/caelo/6a843a90dddf17b09923de2d4e51d2b8f62e6347"; flake = false; };
     flake-utils.url = "github:numtide/flake-utils";
   };
 
