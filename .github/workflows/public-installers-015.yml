@@ -1,0 +1,45 @@
+name: Verify public Caelo 0.1.5 installers
+on:
+  push:
+    branches: [verification/caelo-0.1.5]
+permissions: {}
+jobs:
+  asdf:
+    name: Published asdf plugin on Linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Verify plugin download, install, and scan
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --quiet https://github.com/arthi-arumugam-git/asdf-caelo.git "$RUNNER_TEMP/plugin"
+          git -C "$RUNNER_TEMP/plugin" checkout --quiet 2e3af60b02fc8b6709838c8421027273c60ec2d6
+          export ASDF_INSTALL_TYPE=version ASDF_INSTALL_VERSION=0.1.5
+          export ASDF_DOWNLOAD_PATH="$RUNNER_TEMP/download" ASDF_INSTALL_PATH="$RUNNER_TEMP/installed"
+          "$RUNNER_TEMP/plugin/bin/list-all" | tr ' ' '\n' | grep -Fx 0.1.5
+          "$RUNNER_TEMP/plugin/bin/download"
+          echo "ff770e5bd4fa711898571eda9da750566920f261614f22f10e1b1facc2831569  $ASDF_DOWNLOAD_PATH/caelo-0.1.5.tgz" | sha256sum -c
+          "$RUNNER_TEMP/plugin/bin/install"
+          test "$("$ASDF_INSTALL_PATH/bin/caelo" --version)" = 0.1.5
+          mkdir "$RUNNER_TEMP/check"
+          echo "ordinary sample" > "$RUNNER_TEMP/check/readme.txt"
+          "$ASDF_INSTALL_PATH/bin/caelo" "$RUNNER_TEMP/check" --json | jq -e '.status == "completed" and (.findings | length == 0)'
+  nix:
+    name: Public Nix release on Linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Install the public release flake, check the version and scan
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm --entrypoint sh nixos/nix@sha256:746280551ddc1c72177d1a597c05eacac86dfaa18d5d649bf86411278bcd5470 -ec '
+            nix --extra-experimental-features "nix-command flakes" build --out-link /tmp/caelo "github:arthi-arumugam-git/caelo/v0.1.5#default"
+            test "$(/tmp/caelo/bin/caelo --version)" = 0.1.5
+            mkdir /tmp/check
+            echo "ordinary sample" > /tmp/check/readme.txt
+            /tmp/caelo/bin/caelo /tmp/check --json > /tmp/result.json
+            grep -Fq "\"status\": \"completed\"" /tmp/result.json
+            grep -Fq "\"findings\": []" /tmp/result.json
+          '
