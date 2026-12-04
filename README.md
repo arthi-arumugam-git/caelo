@@ -79,7 +79,7 @@ format matches Caelo is confident about.
 
 | Check | Rule id | Severity |
 | --- | --- | --- |
-| Provider keys in files: Stripe live and restricted, OpenAI, Anthropic, AWS access key id, GitHub, SendGrid, Slack, Google, private key blocks, Supabase `sb_secret_` | `secrets.*` | critical or high |
+| Provider keys in files: Stripe live and restricted, OpenAI, Anthropic, Hugging Face, Groq, xAI, OpenRouter, AWS access key id, GitHub, SendGrid, Slack, Google, private key blocks, Supabase `sb_secret_` | `secrets.*` | critical or high |
 | A Supabase `service_role` JWT (decoded locally; the anon key is not flagged) | `secrets.supabase-service-role` | critical |
 | A secret-sounding or server-only key behind a browser-public prefix (`NEXT_PUBLIC_`, `VITE_`, `EXPO_PUBLIC_`, `REACT_APP_`, `NUXT_PUBLIC_`, `GATSBY_`, `PUBLIC_`) | `browser.public-secret-name` | high or medium |
 | Firestore, Storage and Realtime Database rules with no condition (`allow write: if true`, `".write": true`) | `firebase.open-rule` | critical for writes, lower for reads |
