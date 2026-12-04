@@ -28,6 +28,10 @@ const FAKE_STRIPE = j("sk_live_", "51H8xWpackedFAKEkey1234567890abcdEF");
 const FAKE_SB_SECRET = j("sb_secret_", "9aZ2bQ7xK1mN4pR8sT6uV3wY5cD0eF1gH");
 const FAKE_SB_PUBLISHABLE = j("sb_publishable_", "safe1234567890abcdefghij");
 const FAKE_OPENAI_PROJECT = j("sk-proj-", "Ab3_dE5-gH7jK9mN1pQ3", "sT5vW7yZ9bC1dF3_hJ5-kM7nP9");
+const FAKE_HF = j("hf_", "AbCdEfGhIjKlMnOpQrStUvWxYzAbCdEfGh");
+const FAKE_GROQ = j("gsk_", "aBcDeFgHiJkLmNoPqRsT", "1234567890abcdefghijklmnopqrstuv");
+const FAKE_XAI = j("xai-", "Aa0Bb1Cc2Dd3Ee4Ff5Gg6Hh7Ii8Jj9Kk0Ll1Mm2Nn3Oo4Pp5Qq6Rr7Ss8Tt9Uu0Vv1Ww2Xx3Yy4Zz51Z");
+const FAKE_OPENROUTER = j("sk-or-v1-", "0123456789abcdef".repeat(4));
 const FAKE_GOOGLE = j("AIza", "SyD3f4k3K3yF0rT3st1ngPurp0ses0nly9z");
 const FAKE_PEM = j("-----BEGIN PRIVATE", " KEY-----\n", "MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQC7VJTUt9Us8cKj\n");
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
@@ -124,6 +128,55 @@ test("flags an OpenAI project key (which contains - and _), not a lookalike word
   assert.equal(r.findings[0].file, "a.js");
 });
 
+test("flags Hugging Face, Groq, xAI and OpenRouter keys, redacted", () => {
+  const r = scanDir(
+    fixture({
+      "src/hf.js": `const t = "${FAKE_HF}";\n`,
+      "src/groq.js": `const k = "${FAKE_GROQ}";\n`,
+      "src/xai.js": `const k = "${FAKE_XAI}";\n`,
+      "src/or.js": `const k = "${FAKE_OPENROUTER}";\n`,
+    }),
+  );
+  assert.equal(r.findings.length, 4);
+  assert.equal(byRule(r, "secrets.huggingface")[0].file, "src/hf.js");
+  assert.equal(byRule(r, "secrets.groq")[0].file, "src/groq.js");
+  assert.equal(byRule(r, "secrets.xai")[0].file, "src/xai.js");
+  assert.equal(byRule(r, "secrets.openrouter")[0].file, "src/or.js");
+  for (const f of r.findings) {
+    assert.equal(f.severity, "critical");
+    assert.match(f.value, /^\[redacted\] \(\d+ chars\)$/);
+  }
+  const raw = JSON.stringify(r);
+  assert.ok(!raw.includes("AbCdEfGhIjKlMnOp"), "no finding may contain the Hugging Face token");
+  assert.ok(!raw.includes("aBcDeFgHiJkLmNoP"), "no finding may contain the Groq key");
+  assert.ok(!raw.includes("Aa0Bb1Cc2Dd3Ee4F"), "no finding may contain the xAI key");
+  assert.ok(!raw.includes("0123456789abcdef"), "no finding may contain the OpenRouter key");
+});
+
+test("does NOT flag placeholders or near-misses for Hugging Face, Groq, xAI or OpenRouter", () => {
+  const r = scanDir(
+    fixture({
+      "docs/setup.md": [
+        `HF=${j("hf_", "x".repeat(34))}`,
+        `HF_SHORT=${j("hf_", "notarealtoken")}`,
+        `GROQ=${j("gsk_", "your_secret_key_here")}`,
+        `GROQ_SHORT=${j("gsk_", "aBcDeFgHiJkLmNoPqRsT1234567890")}`,
+        `XAI=${j("xai-", "your-key-here")}`,
+        `XAI_SHORT=${j("xai-", "Aa0Bb1Cc2Dd3Ee4Ff5Gg6Hh7Ii8Jj9Kk0Ll1Mm2Nn3Oo4Pp5Qq6Rr7Ss8Tt9Uu0Vv1Ww2Xx3Yy4Zz5")}`,
+        `OR=${j("sk-or-v1-", "...")}`,
+        `OR_PLACEHOLDER=${j("sk-or-v1-", "YOUR-API-KEY")}`,
+        `OR_UPPER=${j("sk-or-v1-", "0123456789ABCDEF".repeat(4))}`,
+      ].join("\n"),
+    }),
+  );
+  assert.equal(r.findings.length, 0, `placeholders and near-misses must not be flagged, got: ${ids(r)}`);
+});
+
+test("an OpenRouter key is not also flagged as OpenAI", () => {
+  const r = scanDir(fixture({ "src/or.js": `const k = "${FAKE_OPENROUTER}";\n` }));
+  assert.deepEqual(ids(r), ["secrets.openrouter"]);
+});
+
 test("does NOT flag documentation placeholders or code that only strips a PEM header", () => {
   assert.ok(looksPlaceholder(j("sk_live_", "x".repeat(24))));
   assert.ok(!looksPlaceholder(FAKE_STRIPE));
@@ -167,6 +220,7 @@ test("classifies browser-public variable names", () => {
   assert.equal(classifyPublicVar(`${V}SUPABASE_SERVICE_ROLE_KEY`), "secret");
   assert.equal(classifyPublicVar(`${V}ADMIN_PASSWORD`), "secret");
   assert.equal(classifyPublicVar(`${V}OPENAI_API_KEY`), "server-only");
+  assert.equal(classifyPublicVar(`${V}XAI_API_KEY`), "server-only");
   assert.equal(classifyPublicVar(`${V}STRIPE_KEY`), "unclear");
   for (const fine of [
     "NEXT_PUBLIC_SUPABASE_ANON_KEY",
