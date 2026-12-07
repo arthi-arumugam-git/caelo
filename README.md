@@ -1,3 +1,5 @@
+<p align="center"><img src="media/caelo-logo.svg" alt="Caelo logo" width="96" height="96"></p>
+
 # Caelo
 
 [![npm version](https://img.shields.io/npm/v/caelo)](https://www.npmjs.com/package/caelo)
