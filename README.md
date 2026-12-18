@@ -4,6 +4,8 @@
 [![license](https://img.shields.io/npm/l/caelo)](LICENSE)
 [![node](https://img.shields.io/node/v/caelo)](https://nodejs.org)
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-arthi-arumugam-git-caelo-b3e85345/badge.svg)](https://www.tensorblock.co/mcp/servers/github-arthi-arumugam-git-caelo-b3e85345)
+
 **See straight to the bottom of your code.**
 
 Caelo by [Irth Labs](https://www.irthlabs.com/) is a free local developer security scanner for AI-built products, with a CLI and MCP server. It checks project files for exposed keys, permissive access rules and configuration issues. It is MIT-licensed and prints a plain-English fix for each finding.
